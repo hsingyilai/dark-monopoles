@@ -35,15 +35,11 @@ M_D_MAX = 10000.0
 # 17 log-spaced points are exactly the points of 2D_scan.py's 21-point scan above 1 GeV
 N_M_D = 17
 
-# These override the values in fermion.py for this scan
-fermion.EPS = 0.01  # kinetic mixing
-fermion.G_D = 0.3  # dark magnetic coupling; the dark photon width follows from these
-fermion.S = 13600.0**2  # squared collision energy of the two protons, in GeV^2
-
 EPSREL = 1e-4  # relative accuracy of each integral; smaller is slower
 COLOR_MAP = "Blues"  # any matplotlib colormap name
 
-# The PDF set and the list of quarks are set in fermion.py
+# The collision energy S, the couplings EPS and G_D, the PDF set and the list of quarks
+# are set in fermion.py
 
 # ===== End of adjustable parameters =====
 

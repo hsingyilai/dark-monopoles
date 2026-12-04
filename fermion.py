@@ -271,11 +271,11 @@ pdf = lhapdf.mkPDF("NNPDF31_lo_as_0118", 0)
 
 S = 13600.0**2  # squared collision energy of the two protons (LHC Run 3), in GeV^2
 
-M_CHI = 4.0  # dark monopole mass, GeV
-M_D = 10.0  # dark photon mass, GeV
-
 EPS = 0.01  # kinetic mixing
 G_D = 0.3  # dark magnetic coupling
+
+C = 1  # O(1) constant for the tension of the flux tube
+V0 = 0  # Constant term of potential between dark monopoles
 
 ALPHA = 1 / 137  # fine-structure constant, used in sigma_hat and the dark photon width
 R_HADRONS = 1.0  # sigma(ee -> hadrons) / sigma(ee -> mu mu), a rough value
@@ -295,6 +295,8 @@ QUARKS = [
 
 # Only runs for "python fermion.py", not when another script does "import fermion"
 if __name__ == "__main__":
+    M_CHI = 4.0  # dark monopole mass, GeV
+    M_D = 10.0  # dark photon mass, GeV
     total = 0.0
     for pid, q, m_q in QUARKS:
         sigma_q, error = sigma_from_quark(pid, q, m_q)

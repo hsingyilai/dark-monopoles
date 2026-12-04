@@ -6,7 +6,8 @@ dark_photon.py allow, for:
   photon fusion  gamma gamma -> chi chibar             (results/ file from boson_merge)
   and their sum (different initial states, so they do not interfere).
 
-Both scans were run at one epsilon (EPS_SCAN) and are rescaled point by point:
+Both scans were run at one epsilon and one g_D, read from the files' headers (the two files
+must agree), and are rescaled point by point:
   s-channel    sigma ~ eps^2, times the change of BR(A' -> chi chibar) when m_D > 2 M_CHI
   photon fusion  sigma ~ eps^4 (exact up to the A' width, which is negligible there)
 
@@ -34,14 +35,14 @@ from scipy.interpolate import RegularGridInterpolator
 
 import dark_photon as dp
 import fermion
+from scan_files import common_settings, load_grid, tag
 
 # ===== Parameters you can adjust =====
 
 RESULTS = Path(__file__).parent / "results"
 S_CHANNEL_FILE = RESULTS / "s_channel_13.6TeV_eps0.01_gD0.3_21x21.csv"
 GAMMA_GAMMA_FILE = RESULTS / "gamma_gamma_13.6TeV_eps0.01_gD0.3_21x21.csv"
-EPS_SCAN = 0.01  # epsilon used in both scans
-G_D = 0.3  # dark coupling used in both scans
+# The collision energy, epsilon and g_D of the scans are read from these files' headers
 
 LUMINOSITIES = {"LHC Run 3": 300.0, "HL-LHC": 3000.0}  # integrated luminosity in fb^-1
 
@@ -54,18 +55,16 @@ M_D_MAX_SCAN = [68.0, 150.0, 283.9, 562.0, 1000.0, 2114.0]
 # Photon fusion is smooth in both masses, so it is also interpolated onto a fine grid
 N_FINE = 800  # points per axis of the fine grid
 
-OUTPUT_PNG = RESULTS / "reach_13.6TeV_gD0.3.png"
-
 # ===== End of adjustable parameters =====
 
+
+# The two files must agree on the energy, couplings and cut (scan_files.common_settings)
+SETTINGS = common_settings(S_CHANNEL_FILE, GAMMA_GAMMA_FILE)
+EPS_SCAN = SETTINGS["eps"]  # epsilon used in both scans
+G_D = SETTINGS["g_d"]  # dark coupling used in both scans
+SQRT_S_TEV = SETTINGS["sqrt_s_tev"]
 ALPHA_D = G_D**2 / (4 * np.pi)
-
-
-def load_grid(path):
-    """Read a results file into (m_D values, m_chi values, sigma[i_D, i_chi])."""
-    columns = np.loadtxt(path, delimiter=",", unpack=True)
-    m_d_values, m_chi_values = np.unique(columns[0]), np.unique(columns[1])
-    return m_d_values, m_chi_values, columns[2].reshape(len(m_d_values), len(m_chi_values))
+OUTPUT_PNG = RESULTS / f"reach_{tag(SETTINGS)}.png"
 
 
 def curve_at(mass, curve):
@@ -206,7 +205,7 @@ for with_dilepton in (False, True):
     option = "invisible + dilepton limits" if with_dilepton else "invisible limits only"
     eps, s, gg = rescaled(M_D, M_CHI, sigma_s, sigma_gg, with_dilepton)
     eps_fine, _, gg_fine = rescaled(FINE_D, FINE_CHI, None, sigma_gg_fine, with_dilepton)
-    print(f"\n===== {option} (g_D = {G_D:g}, 13.6 TeV, produced events, no cuts, "
+    print(f"\n===== {option} (g_D = {G_D:g}, {SQRT_S_TEV:g} TeV, produced events, no cuts, "
           f"m_D <= {M_D_MAX:g} GeV) =====")
     for name, lumi in LUMINOSITIES.items():
         to_events = 1000 * lumi  # pb -> events
@@ -281,7 +280,7 @@ for ax, with_dilepton in zip(axes, (False, True)):
         ax.spines[side].set_visible(False)
 axes[0].set_ylabel(r"Heaviest $M_\chi$ with $\geq 1$ event (GeV)")
 axes[0].legend(fontsize=9, loc="upper left")
-fig.suptitle(rf"HL-LHC, 3000 fb$^{{-1}}$, 13.6 TeV, $g_D$ = {G_D:g}, $\epsilon$ at its largest "
+fig.suptitle(rf"HL-LHC, 3000 fb$^{{-1}}$, {SQRT_S_TEV:g} TeV, $g_D$ = {G_D:g}, $\epsilon$ at its largest "
              "allowed value; produced events, no cuts", fontsize=10.5, color=INK_2)
 fig.tight_layout()
 fig.savefig(OUTPUT_PNG, dpi=160)
