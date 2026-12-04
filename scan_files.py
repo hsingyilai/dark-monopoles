@@ -21,8 +21,9 @@ _REQUIRED = {
 
 def read_settings(path):
     """The settings in a results file's header, as a dict:
-    sqrt_s_tev, eps, g_d (always present), k_cut (None without a cut), and channel
-    ("s" for the s-channel, "gg" for photon fusion)."""
+    sqrt_s_tev, eps, g_d (always present); k_cut (None without a k cut); mass_cut, the
+    (C, V0) of the bound-state cut sqrt(s_hat) >= M_B(1S) from mass_cut_scan.py (None
+    without it); and channel ("s" for the s-channel, "gg" for photon fusion)."""
     header = " ".join(line for line in open(path) if line.startswith("#"))
     settings = {}
     for key, pattern in _REQUIRED.items():
@@ -32,6 +33,10 @@ def read_settings(path):
         settings[key] = float(match.group(1))
     match = re.search(r"K_CUT\s*=\s*" + _NUMBER, header)
     settings["k_cut"] = float(match.group(1)) if match else None
+    match = re.search(
+        r"MASS_CUT\s*=\s*M_B\(1S\),\s*C\s*=\s*" + _NUMBER + r",\s*V0\s*=\s*" + _NUMBER, header
+    )
+    settings["mass_cut"] = (float(match.group(1)), float(match.group(2))) if match else None
     if "photon fusion" in header:
         settings["channel"] = "gg"
     elif "s-channel" in header:
@@ -45,7 +50,7 @@ def common_settings(*paths):
     """Settings shared by several results files: stops if they differ in energy, epsilon,
     g_D or the cut, since comparing or combining them would then be meaningless."""
     settings = [read_settings(path) for path in paths]
-    for key in ("sqrt_s_tev", "eps", "g_d", "k_cut"):
+    for key in ("sqrt_s_tev", "eps", "g_d", "k_cut", "mass_cut"):
         values = [s[key] for s in settings]
         same = all(v is None for v in values) or (
             None not in values and np.allclose(values, values[0])
@@ -69,10 +74,13 @@ def describe(settings):
         parts.append(r"$q\bar q \to \gamma^* \to A' \to \chi\bar\chi$")
     parts.append(rf"$\sqrt{{s}}$ = {settings['sqrt_s_tev']:g} TeV")
     parts.append(rf"$\epsilon$ = {settings['eps']:g}, $g_D$ = {settings['g_d']:g}")
-    if settings["k_cut"] is None:
-        parts.append("no cuts")
-    else:
+    if settings["k_cut"] is not None:
         parts.append(rf"$M_{{\chi\bar\chi}} \geq {settings['k_cut']:g}\, m_D$")
+    if settings["mass_cut"] is not None:
+        c, v0 = settings["mass_cut"]
+        parts.append(rf"$M_{{\chi\bar\chi}} \geq M_B(1S)$ ($C$ = {c:g}, $V_0$ = {v0:g} GeV)")
+    if settings["k_cut"] is None and settings["mass_cut"] is None:
+        parts.append("no cuts")
     return ", ".join(parts)
 
 
@@ -81,6 +89,8 @@ def tag(settings):
     text = f"{settings['sqrt_s_tev']:g}TeV_eps{settings['eps']:g}_gD{settings['g_d']:g}"
     if settings["k_cut"] is not None:
         text += f"_kcut{settings['k_cut']:g}"
+    if settings["mass_cut"] is not None:
+        text += f"_masscutC{settings['mass_cut'][0]:g}_V0{settings['mass_cut'][1]:g}"
     return text
 
 
